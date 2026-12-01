@@ -800,19 +800,17 @@ function buildTrack(){
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
     const rows=track.children;
     if(!rows.length)return;
-    const maxOffset=Math.max(0,track.scrollHeight-wrap.clientHeight);
-    const nextIndex=facultyCurrentIndex+1;
-    const nextOffset=nextIndex<rows.length?rows[nextIndex].offsetTop:Infinity;
-    if(nextIndex>=rows.length||nextOffset>maxOffset){
+    // Show every member in order; force the final position to the true bottom.
+    if(facultyCurrentIndex>=rows.length-1){
       facultyCurrentIndex=0;
       facultyScrollOffset=0;
     }else{
-      facultyCurrentIndex=nextIndex;
-      facultyScrollOffset=nextOffset;
+      facultyCurrentIndex++;
+      const maxOffset=Math.max(0,track.scrollHeight-wrap.clientHeight);
+      facultyScrollOffset=facultyCurrentIndex===rows.length-1?maxOffset:Math.min(rows[facultyCurrentIndex].offsetTop,maxOffset);
     }
     track.style.transform=`translateY(-${facultyScrollOffset}px)`;
-    const profile=FACULTY[facultyCurrentIndex]||FACULTY[0];
-    updateFacultyProfileHeader(profile);
+    updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   },5000);
 }
 buildTrack();
@@ -842,16 +840,20 @@ function renderTechnicalStaff(){
  }).join('')+'</div></div>';
  const wrap=document.getElementById('technicalScrollWrap'),track=document.getElementById('technicalScrollTrack');
  technicalStaffScrollOffset=0;track.style.transform='translateY(0)';
+ let technicalCurrentIndex=0;
  updateTechnicalProfileHeader(TECHNICAL_STAFF[0]);
  if(TECHNICAL_STAFF.length>1)technicalStaffTimer=setInterval(()=>{
   const rows=track.children;if(!rows.length)return;
-  const max=Math.max(0,track.scrollHeight-wrap.clientHeight);
-  const next=technicalStaffScrollOffset+rows[0].offsetHeight;
-  technicalStaffScrollOffset=next>max?0:next;
+  if(technicalCurrentIndex>=rows.length-1){
+    technicalCurrentIndex=0;
+    technicalStaffScrollOffset=0;
+  }else{
+    technicalCurrentIndex++;
+    const max=Math.max(0,track.scrollHeight-wrap.clientHeight);
+    technicalStaffScrollOffset=technicalCurrentIndex===rows.length-1?max:Math.min(rows[technicalCurrentIndex].offsetTop,max);
+  }
   track.style.transform='translateY(-'+technicalStaffScrollOffset+'px)';
-  const current=technicalStaffScrollOffset===0?0:Math.min(TECHNICAL_STAFF.length-1,Math.round(technicalStaffScrollOffset/rows[0].offsetHeight));
-  const profile=TECHNICAL_STAFF[current]||TECHNICAL_STAFF[0];
-  updateTechnicalProfileHeader(profile);
+  updateTechnicalProfileHeader(TECHNICAL_STAFF[technicalCurrentIndex]||TECHNICAL_STAFF[0]);
  },5000);
 }
 renderTechnicalStaff();
