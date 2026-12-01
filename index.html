@@ -793,16 +793,23 @@ function buildTrack(){
   }).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
   facultyScrollOffset=0;track.style.transform='translateY(0)';
+  let facultyCurrentIndex=0;
   updateFacultyProfileHeader(FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
     const rows=track.children;
     if(!rows.length)return;
-    const max=Math.max(0,track.scrollHeight-wrap.clientHeight);
-    const next=facultyScrollOffset+rows[0].offsetHeight;
-    facultyScrollOffset=next>max?0:next;
+    const maxOffset=Math.max(0,track.scrollHeight-wrap.clientHeight);
+    const nextIndex=facultyCurrentIndex+1;
+    const nextOffset=nextIndex<rows.length?rows[nextIndex].offsetTop:Infinity;
+    if(nextIndex>=rows.length||nextOffset>maxOffset){
+      facultyCurrentIndex=0;
+      facultyScrollOffset=0;
+    }else{
+      facultyCurrentIndex=nextIndex;
+      facultyScrollOffset=nextOffset;
+    }
     track.style.transform=`translateY(-${facultyScrollOffset}px)`;
-    const current=facultyScrollOffset===0?0:Math.min(FACULTY.length-1,Math.round(facultyScrollOffset/rows[0].offsetHeight));
-    const profile=FACULTY[current]||FACULTY[0];
+    const profile=FACULTY[facultyCurrentIndex]||FACULTY[0];
     updateFacultyProfileHeader(profile);
   },5000);
 }
