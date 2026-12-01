@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Directory | Mechanical Engineering | VNIT Nagpur</title>
+<style>
+:root{--blue:#1e448f;--blue2:#315da8;--pale:#dce7ff;--fg:#152744;--muted:#53657f;--bg:#f4f7fc;--card:#fff;--border:#d8e2f1}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--fg)}
+.top{background:linear-gradient(110deg,#163b80,#2d62b5);color:white;padding:22px 28px;display:flex;align-items:center;gap:20px;box-shadow:0 4px 16px #173e8025}
+.logo{width:66px;height:66px;object-fit:contain;background:white;border-radius:12px;padding:4px}
+.title{flex:1}.title h1{margin:0;font-size:clamp(24px,2.5vw,38px)}.title p{margin:7px 0 0;font-size:clamp(12px,1.2vw,16px);opacity:.9}
+.back{background:#fff;color:#1e448f;padding:10px 15px;border-radius:9px;font-weight:bold;text-decoration:none;white-space:nowrap}
+main{padding:24px;max-width:1800px;margin:auto}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.count{font-size:18px;font-weight:700;color:var(--blue)}input{font-size:16px;padding:10px 14px;border:1px solid var(--border);border-radius:9px;min-width:min(340px,80vw)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{display:grid;grid-template-columns:118px 1fr;gap:16px;padding:18px;background:var(--card);border:1px solid var(--border);border-left:5px solid var(--blue2);border-radius:14px;box-shadow:0 3px 12px #24477c0c;min-height:180px}
+.photo{width:118px;height:142px;border-radius:10px;background:#dce7ff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:28px;font-weight:800}
+.photo img{width:100%;height:100%;object-fit:cover}
+.info{min-width:0}.name{font-size:clamp(18px,1.3vw,22px);font-weight:800;line-height:1.25;color:var(--blue);margin:0 0 7px}.designation{font-weight:700;font-size:15px;color:#263c5d;margin-bottom:12px}.label{font-size:11px;font-weight:800;letter-spacing:.08em;color:#5273a5;text-transform:uppercase;margin-bottom:5px}.area{font-size:14px;line-height:1.45;color:var(--muted)}
+@media(max-width:620px){.top{padding:15px;gap:12px;flex-wrap:wrap}.logo{width:52px;height:52px}.back{margin-left:auto}main{padding:14px}.grid{grid-template-columns:1fr}.card{grid-template-columns:90px 1fr;padding:12px;gap:12px}.photo{width:90px;height:120px}input{width:100%;min-width:0}}
+</style>
+</head>
+<body>
+<header class="top">
+<img class="logo" src="https://vnit.ac.in/wp-content/uploads/2024/12/vnit-logo-1.jpg" alt="VNIT logo">
+<div class="title"><h1>Faculty Directory</h1><p>Department of Mechanical Engineering · Visvesvaraya National Institute of Technology, Nagpur</p></div>
+<a class="back" href="./">← Main Dashboard</a>
+</header>
+<main><div class="toolbar"><div class="count" id="count"></div><input id="search" placeholder="Search faculty name, designation or research domain…"></div><div class="grid" id="grid"></div></main>
+<script>
+const FACULTY = [
+  { name:"Dr. A. B. Andhare", desig:"Professor & Head of the Department", area:"Machinery vibration, Condition monitoring, Machine Design", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7262-A-B-Andhare.jpg" },
+  { name:"Dr. A. M. Kuthe", desig:"Professor", area:"Layered Manufacturing, Bio-Medical Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/AMK.png" },
+  { name:"Dr. S. B. Thombre", desig:"Professor", area:"Thermal Engineering, Solar Energy, Fuel cells", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7355-S-B-Thombre-HoD.jpg" },
+  { name:"Dr. V. R. Kalamkar", desig:"Professor", area:"CFD for Thermo-fluid Systems, Solar Submersible Pumps", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7332-V-R-Kalamkar.jpg" },
+  { name:"Dr. Y. M. Puri", desig:"Professor", area:"Unconventional manufacturing, Computer Aided and Integrated Manufacturing", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7344-Yogesh-Puri.jpg" },
+  { name:"Dr. J. G. Suryawanshi", desig:"Professor", area:"I.C. Engines, Alternative Fuels for IC Engines, Thermal Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7296-J-G-Suryawanshi.jpg" },
+  { name:"Dr. R. V. Uddanwadikar", desig:"Professor", area:"Computer Graphics, Theory of Machines, Biomechanics", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2026/02/RVU-Pic-22.jpg" },
+  { name:"Dr. S. S. Chiddarwar", desig:"Professor", area:"Robot Motion Planning, Artificial Intelligence and Mobile Robotics", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7324-Shital-Chiddarwar.jpg" },
+  { name:"Dr. A. S. Dhoble", desig:"Professor", area:"Automobile Engineering, Thermo Fluid systems", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7368-A-S-Dhoble.jpg" },
+  { name:"Dr. T. V. K. Gupta", desig:"Professor", area:"Advanced Manufacturing Processes, Hard Material Machining", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7282-TVK-Gupta.jpg" },
+  { name:"Dr. Ravikumar Dumpala", desig:"Professor", area:"Manufacturing and Surface Engineering, Wear and Tribology", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2026/03/Profile-Photo-for-Webpage-Dr.-Ravikumar-Dumpala.jpeg" },
+  { name:"Dr. D. B. Zodpe", desig:"Associate Professor", area:"Refrigeration and Air Conditioning, Thermal Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7295-D-B-Zodpe.jpg" },
+  { name:"Dr. A. K. Singh", desig:"Associate Professor", area:"Frictional & Fracture Dynamics, Mechanics of Soft/Hard Solids", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7338-Arun-Singh.jpg" },
+  { name:"Dr. H. P. Jawale", desig:"Associate Professor", area:"Machines and Mechanism Design, Measurement and Sensors", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7294-H-P-Jawle.jpg" },
+  { name:"Dr. M. S. Kotambkar", desig:"Associate Professor", area:"Machine Design, Vibration Based Damage Identification, FEA", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7270-M-S-Kotanbkar.jpg" },
+  { name:"Dr. P. V. Kane", desig:"Associate Professor", area:"Condition Monitoring, Quality and Reliability Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2024/03/dr_kane_1-scaled.jpg" },
+  { name:"Dr. Trushar B. Gohil", desig:"Associate Professor", area:"CFD, Parallel Computing, Turbulence Modeling, Code Development", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/TBG.jpg" },
+  { name:"Dr. V. M. Nistane", desig:"Associate Professor", area:"Nonlinear Dynamics, Vibrations & Control, Fault Diagnosis", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2025/07/Nistane-Sir.jpg" },
+  { name:"Dr. D. A. Jolhe", desig:"Associate Professor", area:"Industrial Engineering, Ergonomics, Manufacturing System Simulations, Industry 4.0", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2025/11/IMG_9175-1.jpg" },
+  { name:"Dr. Gaurav Tiwari", desig:"Associate Professor", area:"Impact Mechanics, Finite Element Analysis", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-Gaurav-Tiwari.jpg" },
+  { name:"Dr. Sukanta Roga", desig:"Associate Professor", area:"Renewable Energy (Wind & Solar), CFD, Scramjet Propulsion, ML", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-Sukanta-Roga.jpg" },
+  { name:"Dr. P. D. Sawarkar", desig:"Associate Professor", area:"Combustion Engineering, Heat Transfer, Non-conventional Refrigeration", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-P.-D.-Sawarkar.jpg" },
+  { name:"Dr. N. K. Lautre", desig:"Associate Professor", area:"Advanced Machining, Production and Industrial Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7300-Nitin-kumar-Lautre.jpg" },
+  { name:"Dr. A. A. Thakre", desig:"Assistant Professor", area:"Tribology, Optimization, Soft Solids", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-A.-A.-Thakre.jpg" },
+  { name:"Dr. K. M. Asthankar", desig:"Assistant Professor", area:"Rapid Prototyping, Casting, Industrial Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7336-K-M-Ashtankar.jpg" },
+  { name:"Dr. Rahul Tarodiya", desig:"Assistant Professor", area:"Fluid machines, Hydraulic Turbines, Multiphase flows, CFD-DEM, Erosion", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-Rahul-Tarodiya.jpg" },
+  { name:"Dr. N Anvesh Reddy", desig:"Assistant Professor", area:"Structural Health Monitoring, Wave propagation, Smart Materials", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-N-Anvesh-Reddy.jpg" },
+  { name:"Dr. Ajinkya A Baxy", desig:"Assistant Professor", area:"Vibration, FEA, Machine learning for Mechanical systems, Multibody dynamics", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-Ajinkya-A-Baxy.jpg" },
+  { name:"Dr. Rajendra Prasad Soni", desig:"Assistant Professor", area:"Computational fluid dynamics, Microfluidics, Thermal Engineering", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/Dr.-Rajendra-Prasad-Soni.jpg" },
+  { name:"Dr. Prince Kumar Rai", desig:"Assistant Professor", area:"Surface Engineering, Electrochemistry, Microfabrication, Additive Manufacturing", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2026/10/PKRAI_image-pp-1.png" },
+];
+function initials(n){return n.replace(/^(Dr\.|Prof\.)\s*/,"").split(/[\s.]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
+function render(){const q=document.getElementById('search').value.toLowerCase();const list=FACULTY.filter(f=>(f.name+" "+f.desig+" "+f.area).toLowerCase().includes(q));document.getElementById('count').textContent=list.length+" faculty members";document.getElementById('grid').innerHTML=list.map(f=>'<article class="card"><div class="photo">'+(f.image?'<img src="'+f.image+'" alt="'+f.name+'" onerror="this.remove();this.parentElement.textContent=initials(\''+f.name.replace(/'/g,"\\'")+'\')">':initials(f.name))+'</div><div class="info"><h2 class="name">'+f.name+'</h2><div class="designation">'+f.desig+'</div><div class="label">Research / Domain</div><div class="area">'+f.area+'</div></div></article>').join('')}
+document.getElementById('search').addEventListener('input',render);render();
+</script>
+</body>
+</html>
