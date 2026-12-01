@@ -1011,9 +1011,9 @@ async function refreshDashboardContent(){
   const results=await Promise.allSettled(Object.entries(SHEET_CSV_URLS).filter(([,url])=>!!url).map(async ([key,url])=>[key,await fetchSheet(url)]));
   const sheets={};
   results.forEach(result=>{if(result.status==='fulfilled')sheets[result.value[0]]=result.value[1];});
-  const facultyRows=realRows(sheets.faculty||[],['Dr. Example Faculty']);
-  if(facultyRows.length){
-    FACULTY.splice(0,FACULTY.length,...facultyRows.map(r=>({name:r.Name,desig:r.Designation,area:r.Area,image:r.ImageURL||''})));
+  if(Object.prototype.hasOwnProperty.call(sheets,'faculty')){
+    const facultyRows=realRows(sheets.faculty,['Dr. Example Faculty']);
+    FACULTY.splice(0,FACULTY.length,...facultyRows.map(r=>({name:r.Name||'',desig:r.Designation||'',area:r.Area||'',image:r.ImageURL||''})));
     buildTrack();
   }
   const meetingRows=realRows(sheets.meetings||[],['Department Meeting']);
