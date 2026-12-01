@@ -14,12 +14,15 @@
 main{padding:24px;max-width:1800px;margin:auto}
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
 .count{font-size:18px;font-weight:700;color:var(--blue)}input{font-size:16px;padding:10px 14px;border:1px solid var(--border);border-radius:9px;min-width:min(340px,80vw)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
-.card{display:grid;grid-template-columns:118px 1fr;gap:16px;padding:18px;background:var(--card);border:1px solid var(--border);border-left:5px solid var(--blue2);border-radius:14px;box-shadow:0 3px 12px #24477c0c;min-height:180px}
-.photo{width:118px;height:142px;border-radius:10px;background:#dce7ff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:28px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:18px;min-height:calc(100vh - 190px);align-content:stretch}
+.card{display:grid;grid-template-columns:132px 1fr;gap:18px;padding:20px;background:var(--card);border:1px solid var(--border);border-left:6px solid var(--blue2);border-radius:16px;box-shadow:0 4px 16px #24477c12;min-height:240px;align-items:start}
+.photo{width:132px;height:158px;border-radius:12px;background:#dce7ff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:32px;font-weight:800}
 .photo img{width:100%;height:100%;object-fit:cover}
-.info{min-width:0}.name{font-size:clamp(18px,1.3vw,22px);font-weight:800;line-height:1.25;color:var(--blue);margin:0 0 7px}.designation{font-weight:700;font-size:15px;color:#263c5d;margin-bottom:12px}.label{font-size:11px;font-weight:800;letter-spacing:.08em;color:#5273a5;text-transform:uppercase;margin-bottom:5px}.area{font-size:14px;line-height:1.45;color:var(--muted)}
-@media(max-width:620px){.top{padding:15px;gap:12px;flex-wrap:wrap}.logo{width:52px;height:52px}.back{margin-left:auto}main{padding:14px}.grid{grid-template-columns:1fr}.card{grid-template-columns:90px 1fr;padding:12px;gap:12px}.photo{width:90px;height:120px}input{width:100%;min-width:0}}
+.info{min-width:0}.name{font-size:clamp(20px,1.45vw,26px);font-weight:800;line-height:1.25;color:var(--blue);margin:0 0 9px}.designation{font-weight:700;font-size:clamp(15px,1vw,18px);color:#263c5d;margin-bottom:14px}.label{font-size:12px;font-weight:800;letter-spacing:.08em;color:#5273a5;text-transform:uppercase;margin-bottom:6px}.area{font-size:clamp(14px,.9vw,17px);line-height:1.5;color:var(--muted)}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto;color:var(--blue);font-weight:700}
+.page-dot{width:9px;height:9px;border-radius:50%;background:#b8c8e3}.page-dot.active{background:var(--blue);width:24px;border-radius:8px}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));min-height:calc(100vh - 220px)}}
+@media(max-width:620px){.top{padding:15px;gap:12px;flex-wrap:wrap}.logo{width:52px;height:52px}.back{margin-left:auto}main{padding:14px}.grid{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));min-height:auto}.card{grid-template-columns:90px 1fr;padding:12px;gap:12px;min-height:170px}.photo{width:90px;height:120px}input{width:100%;min-width:0}}
 </style>
 </head>
 <body>
@@ -28,7 +31,7 @@ main{padding:24px;max-width:1800px;margin:auto}
 <div class="title"><h1>Faculty Directory</h1><p>Department of Mechanical Engineering · Visvesvaraya National Institute of Technology, Nagpur</p></div>
 <a class="back" href="./">← Main Dashboard</a>
 </header>
-<main><div class="toolbar"><div class="count" id="count"></div><input id="search" placeholder="Search faculty name, designation or research domain…"></div><div class="grid" id="grid"></div></main>
+<main><div class="toolbar"><div class="count" id="count"></div><input id="search" placeholder="Search faculty name, designation or research domain…"></div><div class="grid" id="grid"></div><div class="pagination"><div id="pagination"></div><span id="pageText"></span></div></main>
 <script>
 const FACULTY = [
   { name:"Dr. A. B. Andhare", desig:"Professor & Head of the Department", area:"Machinery vibration, Condition monitoring, Machine Design", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7262-A-B-Andhare.jpg" },
@@ -63,8 +66,10 @@ const FACULTY = [
   { name:"Dr. Prince Kumar Rai", desig:"Assistant Professor", area:"Surface Engineering, Electrochemistry, Microfabrication, Additive Manufacturing", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2026/10/PKRAI_image-pp-1.png" },
 ];
 function initials(n){return n.replace(/^(Dr\.|Prof\.)\s*/,"").split(/[\s.]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
-function render(){const q=document.getElementById('search').value.toLowerCase();const list=FACULTY.filter(f=>(f.name+" "+f.desig+" "+f.area).toLowerCase().includes(q));document.getElementById('count').textContent=list.length+" faculty members";document.getElementById('grid').innerHTML=list.map(f=>'<article class="card"><div class="photo">'+(f.image?'<img src="'+f.image+'" alt="'+f.name+'" onerror="this.remove();this.parentElement.textContent=initials(\''+f.name.replace(/'/g,"\\'")+'\')">':initials(f.name))+'</div><div class="info"><h2 class="name">'+f.name+'</h2><div class="designation">'+f.desig+'</div><div class="label">Research / Domain</div><div class="area">'+f.area+'</div></div></article>').join('')}
-document.getElementById('search').addEventListener('input',render);render();
-</script>
+let currentPage=0;const PAGE_SIZE=5;let autoTimer=null;
+function render(){const q=document.getElementById('search').value.toLowerCase();const list=FACULTY.filter(f=>(f.name+" "+f.desig+" "+f.area).toLowerCase().includes(q));const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));currentPage=Math.min(currentPage,pages-1);const start=currentPage*PAGE_SIZE;const visible=list.slice(start,start+PAGE_SIZE);document.getElementById('count').textContent=list.length+" faculty members · Showing "+(list.length?start+1:0)+"–"+Math.min(start+PAGE_SIZE,list.length);document.getElementById('grid').innerHTML=visible.map(f=>'<article class="card"><div class="photo">'+(f.image?'<img src="'+f.image+'" alt="'+f.name+'" onerror="this.remove();this.parentElement.textContent=initials(\\''+f.name.replace(/'/g,"\\\\'")+'\\')">':initials(f.name))+'</div><div class="info"><h2 class="name">'+f.name+'</h2><div class="designation">'+f.desig+'</div><div class="label">Research / Domain</div><div class="area">'+f.area+'</div></div></article>').join('');document.getElementById('pagination').innerHTML=Array.from({length:pages},(_,i)=>'<span class="page-dot '+(i===currentPage?'active':'')+'"></span>').join('');document.getElementById('pageText').textContent='Page '+(currentPage+1)+' / '+pages;}
+function nextPage(){const q=document.getElementById('search').value.trim();if(q)return;const pages=Math.max(1,Math.ceil(FACULTY.length/PAGE_SIZE));currentPage=(currentPage+1)%pages;render();}
+document.getElementById('search').addEventListener('input',()=>{currentPage=0;render();});
+render();autoTimer=setInterval(nextPage,15000);</script>
 </body>
 </html>
