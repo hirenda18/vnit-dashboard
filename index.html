@@ -501,18 +501,6 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 @media(max-width:1100px){.header{grid-template-columns:1fr auto}.header-snapshot{--snapshot-gap:4px;--snapshot-item-pad:2px;padding-right:5px}.header-stat-label{font-size:14px}.header-stat-value{font-size:28px}.header-stat-icon{font-size:20px}.header-brand{max-width:none;left:auto}.brand-sub{display:none}.brand-name{white-space:normal;text-align:left}.header-ticker{display:none}}
 
 .faculty-view-link{display:inline-block;margin-top:3px;padding:3px 9px;border-radius:7px;background:#dce7ff;color:#1e448f!important;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #9fb8ec}.faculty-view-link:hover{background:#cbdcff}
-
-/* Directory layout: larger featured profile, compact name-only lists */
-.faculty-profile-header,.technical-profile-header{padding:clamp(16px,1.2vw,26px)!important;min-height:clamp(150px,12vw,230px)!important;gap:clamp(18px,1.2vw,28px)!important}
-.faculty-profile-header .profile-header-photo,.technical-profile-header .profile-header-photo{width:clamp(100px,8vw,160px)!important;height:clamp(100px,8vw,160px)!important;flex-shrink:0}
-.faculty-profile-header .profile-header-name,.technical-profile-header .profile-header-name{font-size:clamp(22px,1.45vw,34px)!important}
-.faculty-profile-header .profile-header-desig,.technical-profile-header .profile-header-desig{font-size:clamp(15px,1vw,22px)!important}
-.faculty-profile-header .profile-header-details,.technical-profile-header .profile-header-details{font-size:clamp(13px,.85vw,19px)!important}
-.faculty-group-heading{padding:8px 14px;background:#e6edfb;color:#1e448f;font-size:clamp(13px,.8vw,17px);font-weight:800;letter-spacing:.04em;border-bottom:1px solid #c9d7f2}
-.faculty-name-row,.technical-name-row{padding:8px 14px;min-height:36px;font-size:clamp(14px,.9vw,19px);font-weight:600;line-height:1.25;border-bottom:1px solid rgba(0,0,0,.07);color:inherit}
-.technical-name-row{color:#205b3c;background:#f0f8f2}
-.faculty-scroll-wrap,.technical-scroll-wrap{overflow-y:auto!important;scrollbar-width:thin!important}
-.faculty-scroll-track,.technical-scroll-track{transition:none!important;transform:none!important}
 </style>
 
 <div class="shell">
@@ -793,21 +781,36 @@ function updateFacultyProfileHeader(profile){
 function buildTrack(){
   const wrap=document.getElementById('facultyScrollWrap');
   const track=document.getElementById('facultyTrack');
-  document.getElementById('facultyCount').textContent=FACULTY.length+' Faculty';
-  const groups=['Professor','Associate Professor','Assistant Professor'];
-  const groupedNames=groups.map(g=>{
-    const items=FACULTY.filter(f=>String(f.desig||'').toLowerCase().includes(g.toLowerCase()));
-    return items.length?'<div class="faculty-group-heading">'+escHtml(g)+'</div>'+items.map(f=>'<div class="faculty-name-row">'+escHtml(f.name||'')+'</div>').join(''):'';
+  document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
+  track.innerHTML=FACULTY.map((f,i)=>{
+    const ini=getInitials(f.name), color=ACCENT_COLORS[i%ACCENT_COLORS.length];
+    const driveId=getDriveImageId(f.image);
+    const img=f.image?`<img src="${escHtml(normalizeImageUrl(f.image))}" data-drive-id="${escHtml(driveId)}" data-fallback-text="${escHtml(ini)}" alt="${escHtml(f.name)}" onerror="window.handleDashboardImageError(this)">`:escHtml(ini);
+    const domains=String(f.area||'').split(',').map(t=>t.trim()).filter(Boolean);
+    const domainHtml=domains.length?domains.map(t=>'<span class="faculty-domain-tag">'+escHtml(t)+'</span>').join(''):'';
+    return `<div class="faculty-row" data-idx="${i}">
+      <div class="faculty-row-avatar" style="background:${color};color:#fff">${img}</div>
+      <div class="faculty-row-details"><div class="faculty-row-name">${escHtml(f.name)}</div><div class="faculty-row-desig">${escHtml(f.desig)}</div><div class="faculty-row-area"><strong>Research / Domain</strong><div class="faculty-row-domain-tags">${domainHtml}</div></div></div>
+    </div>`;
   }).join('');
-  const ungrouped=FACULTY.filter(f=>!groups.some(g=>String(f.desig||'').toLowerCase().includes(g.toLowerCase())));
-  track.innerHTML=groupedNames+(ungrouped.length?'<div class="faculty-group-heading">Other Faculty</div>'+ungrouped.map(f=>'<div class="faculty-name-row">'+escHtml(f.name||'')+'</div>').join(''):'');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
   facultyScrollOffset=0;track.style.transform='translateY(0)';
   let facultyCurrentIndex=0;
   updateFacultyProfileHeader(FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
-    facultyCurrentIndex=(facultyCurrentIndex+1)%FACULTY.length;
-    updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]);
+    const rows=track.children;
+    if(!rows.length)return;
+    // Show every member in order; force the final position to the true bottom.
+    if(facultyCurrentIndex>=rows.length-1){
+      facultyCurrentIndex=0;
+      facultyScrollOffset=0;
+    }else{
+      facultyCurrentIndex++;
+      const maxOffset=Math.max(0,track.scrollHeight-wrap.clientHeight);
+      facultyScrollOffset=facultyCurrentIndex===rows.length-1?maxOffset:Math.min(rows[facultyCurrentIndex].offsetTop,maxOffset);
+    }
+    track.style.transform=`translateY(-${facultyScrollOffset}px)`;
+    updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   },5000);
 }
 buildTrack();
@@ -826,15 +829,31 @@ function renderTechnicalStaff(){
  const body=document.getElementById('technicalBody'); if(!body)return;
  const count=document.getElementById('technicalCount');
  count.textContent=TECHNICAL_STAFF.length+' staff';
- if(!TECHNICAL_STAFF.length){body.innerHTML='<div class="technical-empty">No technical staff listed</div>';return;}
+ if(!TECHNICAL_STAFF.length){body.innerHTML='<div class="technical-empty">Add staff details in the TECHNICAL_STAFF section</div>';return;}
  if(technicalStaffTimer)clearInterval(technicalStaffTimer);
- body.innerHTML='<div class="technical-scroll-wrap" id="technicalScrollWrap"><div class="technical-scroll-track" id="technicalScrollTrack">'+TECHNICAL_STAFF.map(s=>'<div class="technical-name-row">'+escHtml(s.name||'')+'</div>').join('')+'</div></div>';
- technicalStaffScrollOffset=0;
+ body.innerHTML='<div class="technical-scroll-wrap" id="technicalScrollWrap"><div class="technical-scroll-track" id="technicalScrollTrack">'+TECHNICAL_STAFF.map((s,i)=>{
+  const ini=s.initials||getInitials(s.name||'');
+  const color=ACCENT_COLORS[i%ACCENT_COLORS.length];
+  const driveId=getDriveImageId(s.image);
+  const img=s.image?'<img src="'+escHtml(normalizeImageUrl(s.image))+'" data-drive-id="'+escHtml(driveId)+'" data-fallback-text="'+escHtml(ini)+'" alt="'+escHtml(s.name||'')+'" onerror="window.handleDashboardImageError(this)">':escHtml(ini);
+  return '<div class="technical-row" data-idx="'+i+'"><div class="technical-row-avatar" style="border-color:'+color+';background:'+color+';color:#fff">'+img+'</div><div class="technical-row-details"><div class="technical-row-name">'+escHtml(s.name||'')+'</div><div class="technical-row-desig">'+escHtml(s.desig||'Technical Staff')+'</div></div></div>';
+ }).join('')+'</div></div>';
+ const wrap=document.getElementById('technicalScrollWrap'),track=document.getElementById('technicalScrollTrack');
+ technicalStaffScrollOffset=0;track.style.transform='translateY(0)';
  let technicalCurrentIndex=0;
  updateTechnicalProfileHeader(TECHNICAL_STAFF[0]);
  if(TECHNICAL_STAFF.length>1)technicalStaffTimer=setInterval(()=>{
-  technicalCurrentIndex=(technicalCurrentIndex+1)%TECHNICAL_STAFF.length;
-  updateTechnicalProfileHeader(TECHNICAL_STAFF[technicalCurrentIndex]);
+  const rows=track.children;if(!rows.length)return;
+  if(technicalCurrentIndex>=rows.length-1){
+    technicalCurrentIndex=0;
+    technicalStaffScrollOffset=0;
+  }else{
+    technicalCurrentIndex++;
+    const max=Math.max(0,track.scrollHeight-wrap.clientHeight);
+    technicalStaffScrollOffset=technicalCurrentIndex===rows.length-1?max:Math.min(rows[technicalCurrentIndex].offsetTop,max);
+  }
+  track.style.transform='translateY(-'+technicalStaffScrollOffset+'px)';
+  updateTechnicalProfileHeader(TECHNICAL_STAFF[technicalCurrentIndex]||TECHNICAL_STAFF[0]);
  },5000);
 }
 renderTechnicalStaff();
