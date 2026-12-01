@@ -14,14 +14,21 @@
 main{padding:24px;max-width:1800px;margin:auto}
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
 .count{font-size:18px;font-weight:700;color:var(--blue)}input{font-size:16px;padding:10px 14px;border:1px solid var(--border);border-radius:9px;min-width:min(340px,80vw)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:18px;min-height:calc(100vh - 190px);align-content:stretch}
-.card{display:grid;grid-template-columns:132px 1fr;gap:18px;padding:20px;background:var(--card);border:1px solid var(--border);border-left:6px solid var(--blue2);border-radius:16px;box-shadow:0 4px 16px #24477c12;min-height:240px;align-items:start}
-.photo{width:132px;height:158px;border-radius:12px;background:#dce7ff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:32px;font-weight:800}
+.carousel-shell{width:100%;overflow:hidden;padding:4px 2px 12px}
+.carousel-viewport{width:100%;overflow:hidden}
+.faculty-track{display:flex;gap:16px;will-change:transform;transition:transform 850ms cubic-bezier(.2,.75,.2,1)}
+.card{flex:0 0 calc((100% - 64px)/5);display:flex;flex-direction:column;align-items:center;text-align:center;gap:13px;padding:20px 16px 22px;background:var(--card);border:1px solid var(--border);border-top:6px solid var(--blue2);border-radius:17px;box-shadow:0 5px 18px #24477c12;min-height:clamp(410px,48vh,590px)}
+.photo{width:clamp(130px,11vw,190px);height:clamp(150px,14vw,220px);border-radius:14px;background:#dce7ff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:38px;font-weight:800;box-shadow:0 3px 12px #173e8020}
 .photo img{width:100%;height:100%;object-fit:cover}
-.info{min-width:0}.name{font-size:clamp(20px,1.45vw,26px);font-weight:800;line-height:1.25;color:var(--blue);margin:0 0 9px}.designation{font-weight:700;font-size:clamp(15px,1vw,18px);color:#263c5d;margin-bottom:14px}.label{font-size:12px;font-weight:800;letter-spacing:.08em;color:#5273a5;text-transform:uppercase;margin-bottom:6px}.area{font-size:clamp(14px,.9vw,17px);line-height:1.5;color:var(--muted)}
-.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto;color:var(--blue);font-weight:700}
-.page-dot{width:9px;height:9px;border-radius:50%;background:#b8c8e3}.page-dot.active{background:var(--blue);width:24px;border-radius:8px}
-@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));min-height:calc(100vh - 220px)}}
+.info{min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:7px}
+.name{font-size:clamp(19px,1.45vw,27px);font-weight:800;line-height:1.25;color:var(--blue);margin:0}
+.designation{font-weight:700;font-size:clamp(14px,.95vw,18px);line-height:1.3;color:#263c5d}
+.label{font-size:12px;font-weight:800;letter-spacing:.08em;color:#5273a5;text-transform:uppercase;margin-top:6px}
+.area{font-size:clamp(14px,.9vw,17px);line-height:1.48;color:var(--muted);text-align:center}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto;color:var(--blue);font-weight:700}
+@media(max-width:1150px){.card{flex-basis:calc((100% - 32px)/3)}}
+@media(max-width:760px){.card{flex-basis:calc((100% - 16px)/2);min-height:390px;padding:15px 12px}.photo{width:120px;height:140px}}
+@media(max-width:480px){.card{flex-basis:100%;min-height:360px}.photo{width:130px;height:150px}}
 @media(max-width:620px){.top{padding:15px;gap:12px;flex-wrap:wrap}.logo{width:52px;height:52px}.back{margin-left:auto}main{padding:14px}.grid{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));min-height:auto}.card{grid-template-columns:90px 1fr;padding:12px;gap:12px;min-height:170px}.photo{width:90px;height:120px}input{width:100%;min-width:0}}
 </style>
 </head>
@@ -31,7 +38,7 @@ main{padding:24px;max-width:1800px;margin:auto}
 <div class="title"><h1>Faculty Directory</h1><p>Department of Mechanical Engineering · Visvesvaraya National Institute of Technology, Nagpur</p></div>
 <a class="back" href="./">← Main Dashboard</a>
 </header>
-<main><div class="toolbar"><div class="count" id="count"></div><input id="search" placeholder="Search faculty name, designation or research domain…"></div><div class="grid" id="grid"></div><div class="pagination"><div id="pagination"></div><span id="pageText"></span></div></main>
+<main><div class="toolbar"><div class="count" id="count"></div><input id="search" placeholder="Search faculty name, designation or research domain…"></div><div class="carousel-shell"><div class="carousel-viewport" id="viewport"><div class="faculty-track" id="grid"></div></div></div><div class="pagination"><span id="pageText">Automatic profile rotation</span></div></main>
 <script>
 const FACULTY = [
   { name:"Dr. A. B. Andhare", desig:"Professor & Head of the Department", area:"Machinery vibration, Condition monitoring, Machine Design", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2023/08/IMG_7262-A-B-Andhare.jpg" },
@@ -66,11 +73,12 @@ const FACULTY = [
   { name:"Dr. Prince Kumar Rai", desig:"Assistant Professor", area:"Surface Engineering, Electrochemistry, Microfabrication, Additive Manufacturing", image:"https://vnit.ac.in/engineering/mech/wp-content/uploads/2026/10/PKRAI_image-pp-1.png" },
 ];
 function initials(n){return n.replace(/^(Dr\.|Prof\.)\s*/,"").split(/[\s.]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
-let currentPage=0;const PAGE_SIZE=5;let autoTimer=null;
+let currentIndex=0;let autoTimer=null;let filteredFaculty=[];
 function esc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function render(){const q=document.getElementById('search').value.toLowerCase();const list=FACULTY.filter(f=>(f.name+" "+f.desig+" "+f.area).toLowerCase().includes(q));const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));currentPage=Math.min(currentPage,pages-1);const start=currentPage*PAGE_SIZE;const visible=list.slice(start,start+PAGE_SIZE);document.getElementById('count').textContent=list.length+" faculty members · Showing "+(list.length?start+1:0)+"–"+Math.min(start+PAGE_SIZE,list.length);document.getElementById('grid').innerHTML=visible.map(f=>'<article class="card"><div class="photo">'+(f.image?'<img src="'+esc(f.image)+'" alt="'+esc(f.name)+'" data-fallback="'+esc(initials(f.name))+'">':esc(initials(f.name)))+'</div><div class="info"><h2 class="name">'+esc(f.name)+'</h2><div class="designation">'+esc(f.desig)+'</div><div class="label">Research / Domain</div><div class="area">'+esc(f.area)+'</div></div></article>').join('');document.querySelectorAll('#grid .photo img').forEach(img=>img.onerror=function(){this.parentElement.textContent=this.dataset.fallback||'—'});document.getElementById('pagination').innerHTML=Array.from({length:pages},(_,i)=>'<span class="page-dot '+(i===currentPage?'active':'')+'"></span>').join('');document.getElementById('pageText').textContent='Page '+(currentPage+1)+' / '+pages;}
-function nextPage(){if(document.getElementById('search').value.trim())return;const pages=Math.max(1,Math.ceil(FACULTY.length/PAGE_SIZE));currentPage=(currentPage+1)%pages;render();}
-document.getElementById('search').addEventListener('input',()=>{currentPage=0;render();});
-render();autoTimer=setInterval(nextPage,15000);</script>
+function visibleCards(){if(window.innerWidth<=480)return 1;if(window.innerWidth<=760)return 2;if(window.innerWidth<=1150)return 3;return 5}
+function render(){const q=document.getElementById('search').value.toLowerCase();filteredFaculty=FACULTY.filter(f=>(f.name+" "+f.desig+" "+f.area).toLowerCase().includes(q));currentIndex=0;document.getElementById('count').textContent=filteredFaculty.length+" faculty members";document.getElementById('grid').innerHTML=filteredFaculty.map(f=>'<article class="card"><div class="photo">'+(f.image?'<img src="'+esc(f.image)+'" alt="'+esc(f.name)+'" data-fallback="'+esc(initials(f.name))+'">':esc(initials(f.name)))+'</div><div class="info"><h2 class="name">'+esc(f.name)+'</h2><div class="designation">'+esc(f.desig)+'</div><div class="label">Area of Interest</div><div class="area">'+esc(f.area)+'</div></div></article>').join('');document.querySelectorAll('#grid .photo img').forEach(img=>img.onerror=function(){this.parentElement.textContent=this.dataset.fallback||'—'});updateCarousel();}
+function updateCarousel(){const track=document.getElementById('grid');const cards=track.children;if(!cards.length){document.getElementById('pageText').textContent='No faculty found';return;}const n=visibleCards(),maxIndex=Math.max(0,cards.length-n);if(currentIndex>maxIndex)currentIndex=0;const cardWidth=cards[0].getBoundingClientRect().width;const gap=parseFloat(getComputedStyle(track).gap)||0;track.style.transform='translateX(-'+(currentIndex*(cardWidth+gap))+'px)';document.getElementById('pageText').textContent='Showing '+Math.min(n,cards.length)+' profiles · '+(currentIndex+1)+' / '+(maxIndex+1)+' position';}
+function nextSlide(){if(document.getElementById('search').value.trim())return;const maxIndex=Math.max(0,filteredFaculty.length-visibleCards());currentIndex=currentIndex>=maxIndex?0:currentIndex+1;updateCarousel();}
+document.getElementById('search').addEventListener('input',render);window.addEventListener('resize',updateCarousel);render();autoTimer=setInterval(nextSlide,6000);</script>
 </body>
 </html>
