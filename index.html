@@ -765,12 +765,30 @@ function renderNoticeTicker(){
   });
 }
 renderNoticeTicker();
+document.getElementById('tickerInner').addEventListener('animationiteration',()=>markRefreshCycleReady('notice'));
 
 /* ══ FACULTY spotlight + scroll ══ */
 const ACCENT_COLORS=['#1a56db','#7c3aed','#0891b2','#059669','#d97706','#dc2626','#9333ea','#0284c7','#15803d','#b45309'];
 function getInitials(n){ return n.replace(/Prof\.|Dr\./g,'').trim().split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join(''); }
 
 let facultyScrollTimer=null, facultyScrollOffset=0;
+let facultyCycleComplete=false, galleryCycleComplete=false, noticeCycleComplete=false;
+let refreshPending=false, refreshInProgress=false;
+function markRefreshCycleReady(which){
+  if(!refreshPending)return;
+  if(which==='faculty')facultyCycleComplete=true;
+  if(which==='gallery')galleryCycleComplete=true;
+  if(which==='notice')noticeCycleComplete=true;
+  if(facultyCycleComplete&&galleryCycleComplete&&noticeCycleComplete&&!refreshInProgress){
+    refreshInProgress=true;refreshPending=false;
+    refreshDashboardContent().catch(err=>console.warn('Dashboard sheet refresh failed.',err)).finally(()=>{
+      refreshInProgress=false;facultyCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
+    });
+  }
+}
+function requestDashboardRefresh(){
+  refreshPending=true;facultyCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
+}
 function updateFacultyProfileHeader(profile){
  const photo=document.getElementById('facultyProfilePhoto');if(!profile||!photo)return;
  const ini=getInitials(profile.name||''),driveId=getDriveImageId(profile.image);
@@ -804,6 +822,7 @@ function buildTrack(){
     facultyCurrentIndex++;
     if(facultyCurrentIndex>=rows.length){
       facultyCurrentIndex=0;
+      markRefreshCycleReady('faculty');
       wrap.scrollTo({top:0,behavior:'smooth'});
     }else{
       const row=rows[facultyCurrentIndex];
@@ -912,7 +931,7 @@ renderMeetings(); setInterval(renderMeetings,60000);
     caption.textContent=s.caption;
     controls.innerHTML=slides.map((_,i)=>`<button class="gallery-dot${i===current?' active':''}" aria-label="Show gallery item ${i+1}" onclick="window.showGallerySlide(${i})"></button>`).join('');
     document.getElementById('galleryCount').textContent=`${slides.length} items`;
-    if(autoAdvance&&slides.length>1)galleryTimer=setTimeout(()=>show(current+1,true),duration);
+    if(autoAdvance&&slides.length>1)galleryTimer=setTimeout(()=>{if(current===slides.length-1)markRefreshCycleReady('gallery');show(current+1,true);},duration);
   }
   window.showGallerySlide=show;
   window.updateGalleryFromSheet=function(rows){
@@ -1044,7 +1063,7 @@ async function refreshDashboardContent(){
   renderBottomRibbon();
 }
 refreshDashboardContent().catch(err=>console.warn('Dashboard sheet sync failed; using built-in content.',err));
-setInterval(()=>refreshDashboardContent().catch(err=>console.warn('Dashboard sheet refresh failed.',err)),60000);
+setInterval(requestDashboardRefresh,60000);
 </script>
 
 </body></html>
