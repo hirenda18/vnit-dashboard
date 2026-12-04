@@ -771,23 +771,24 @@ document.getElementById('tickerInner').addEventListener('animationiteration',()=
 const ACCENT_COLORS=['#1a56db','#7c3aed','#0891b2','#059669','#d97706','#dc2626','#9333ea','#0284c7','#15803d','#b45309'];
 function getInitials(n){ return n.replace(/Prof\.|Dr\./g,'').trim().split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join(''); }
 
-let facultyScrollTimer=null, facultyScrollOffset=0;
-let facultyCycleComplete=false, galleryCycleComplete=false, noticeCycleComplete=false;
+let facultyScrollTimer=null, facultyScrollOffset=0, facultyCurrentIndex=0;
+let facultyCycleComplete=false, technicalCycleComplete=false, galleryCycleComplete=false, noticeCycleComplete=false;
 let refreshPending=false, refreshInProgress=false;
 function markRefreshCycleReady(which){
   if(!refreshPending)return;
   if(which==='faculty')facultyCycleComplete=true;
+  if(which==='technical')technicalCycleComplete=true;
   if(which==='gallery')galleryCycleComplete=true;
   if(which==='notice')noticeCycleComplete=true;
-  if(facultyCycleComplete&&galleryCycleComplete&&noticeCycleComplete&&!refreshInProgress){
+  if(facultyCycleComplete&&technicalCycleComplete&&galleryCycleComplete&&noticeCycleComplete&&!refreshInProgress){
     refreshInProgress=true;refreshPending=false;
     refreshDashboardContent().catch(err=>console.warn('Dashboard sheet refresh failed.',err)).finally(()=>{
-      refreshInProgress=false;facultyCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
+      refreshInProgress=false;facultyCycleComplete=false;technicalCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
     });
   }
 }
 function requestDashboardRefresh(){
-  refreshPending=true;facultyCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
+  refreshPending=true;facultyCycleComplete=false;technicalCycleComplete=false;galleryCycleComplete=false;noticeCycleComplete=false;
 }
 function updateFacultyProfileHeader(profile){
  const photo=document.getElementById('facultyProfilePhoto');if(!profile||!photo)return;
@@ -797,9 +798,11 @@ function updateFacultyProfileHeader(profile){
  document.getElementById('facultyProfileDesig').textContent=profile.desig||'';
  document.getElementById('facultyProfileDetails').textContent=profile.area||'Research / Domain details unavailable';
 }
-function buildTrack(){
+function buildTrack(preservePosition=false){
   const wrap=document.getElementById('facultyScrollWrap');
   const track=document.getElementById('facultyTrack');
+  const savedIndex=preservePosition?facultyCurrentIndex:0;
+  const savedScrollTop=preservePosition?wrap.scrollTop:0;
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
   track.innerHTML=FACULTY.map((f,i)=>{
     const ini=getInitials(f.name), color=ACCENT_COLORS[i%ACCENT_COLORS.length];
@@ -813,9 +816,10 @@ function buildTrack(){
     </div>`;
   }).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
-  facultyScrollOffset=0;wrap.scrollTop=0;track.style.transform='none';
-  let facultyCurrentIndex=0;
-  updateFacultyProfileHeader(FACULTY[0]);
+  facultyScrollOffset=0;track.style.transform='none';
+  facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
+  wrap.scrollTop=savedScrollTop;
+  updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
     const rows=track.children;
     if(!rows.length)return;
@@ -865,6 +869,7 @@ function renderTechnicalStaff(){
   const rows=track.children;if(!rows.length)return;
   if(technicalCurrentIndex>=rows.length-1){
     technicalCurrentIndex=0;
+    markRefreshCycleReady('technical');
     technicalStaffScrollOffset=0;
   }else{
     technicalCurrentIndex++;
@@ -1035,7 +1040,7 @@ async function refreshDashboardContent(){
   if(Object.prototype.hasOwnProperty.call(sheets,'faculty')){
     const facultyRows=realRows(sheets.faculty,['Dr. Example Faculty']);
     FACULTY.splice(0,FACULTY.length,...facultyRows.map(r=>({name:r.Name||'',desig:r.Designation||'',area:r.Area||'',image:r.ImageURL||''})));
-    buildTrack();
+    buildTrack(true);
   }
   const meetingRows=realRows(sheets.meetings||[],['Department Meeting']);
   if(meetingRows.length){
