@@ -66,7 +66,7 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-spotlight-tag{font-size:16.5px;color:var(--accent);background:rgba(26,86,219,.12);padding:2px 7px;border-radius:10px;border:1px solid rgba(26,86,219,.2)}
 .faculty-progress{height:2px;background:var(--border2);flex-shrink:0}
 .faculty-progress-bar{height:100%;background:var(--accent);width:0%}
-.faculty-scroll-wrap{flex:1;overflow:hidden;position:relative;min-height:0}
+.faculty-scroll-wrap{flex:1;overflow-y:auto!important;overflow-x:hidden;position:relative;min-height:0;scroll-behavior:smooth;scrollbar-width:thin}.faculty-scroll-wrap::-webkit-scrollbar{width:5px}.faculty-scroll-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:6px}
 .faculty-scroll-track{display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.4,0,.2,1)}
 .faculty-row{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--border2);cursor:pointer;transition:background .15s;flex-shrink:0}
 .faculty-row:hover{background:var(--surface2)}
@@ -794,22 +794,21 @@ function buildTrack(){
     </div>`;
   }).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
-  facultyScrollOffset=0;track.style.transform='translateY(0)';
+  facultyScrollOffset=0;wrap.scrollTop=0;track.style.transform='none';
   let facultyCurrentIndex=0;
   updateFacultyProfileHeader(FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
     const rows=track.children;
     if(!rows.length)return;
-    // Show every member in order; force the final position to the true bottom.
-    if(facultyCurrentIndex>=rows.length-1){
+    facultyCurrentIndex++;
+    if(facultyCurrentIndex>=rows.length){
       facultyCurrentIndex=0;
-      facultyScrollOffset=0;
+      wrap.scrollTo({top:0,behavior:'smooth'});
     }else{
-      facultyCurrentIndex++;
-      const maxOffset=Math.max(0,track.scrollHeight-wrap.clientHeight);
-      facultyScrollOffset=facultyCurrentIndex===rows.length-1?maxOffset:Math.min(rows[facultyCurrentIndex].offsetTop,maxOffset);
+      const row=rows[facultyCurrentIndex];
+      const maxOffset=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
+      wrap.scrollTo({top:Math.min(row.offsetTop,maxOffset),behavior:'smooth'});
     }
-    track.style.transform=`translateY(-${facultyScrollOffset}px)`;
     updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   },5000);
 }
