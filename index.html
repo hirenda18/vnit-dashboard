@@ -273,6 +273,17 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-profile-header{background:#dce7ff;color:#1e448f}
 .technical-profile-header{background:#dcefe3;color:#1e6840}
 .faculty-scroll-wrap{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.faculty-card .faculty-profile-header{min-height:150px;padding:16px 18px;gap:16px;align-items:center}
+.faculty-card .faculty-profile-header .profile-header-photo{width:104px;height:104px;font-size:30px}
+.faculty-card .faculty-profile-header .profile-header-name{font-size:clamp(19px,1.35vw,28px)}
+.faculty-card .faculty-profile-header .profile-header-desig{font-size:clamp(13px,.9vw,18px)}
+.faculty-card .faculty-profile-header .profile-header-details{font-size:clamp(12px,.82vw,16px);line-height:1.35}
+.faculty-card .card-body{padding:6px 8px}
+.faculty-card .faculty-scroll-wrap{overflow:hidden!important;flex:1;min-height:0}
+.faculty-card .faculty-scroll-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:3px 8px;transition:none!important}
+.faculty-card .faculty-row{display:flex;align-items:center;min-width:0;min-height:25px;padding:4px 7px;gap:0;border:1px solid var(--border2);border-radius:4px;background:var(--surface);cursor:default}
+.faculty-card .faculty-row.active{background:rgba(26,86,219,.12);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);padding-left:7px}
+.faculty-card .faculty-row-name{font-size:clamp(11px,.72vw,14px);font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .faculty-scroll-wrap::-webkit-scrollbar{display:none}
 .faculty-scroll-track{transition:transform .7s ease!important}
 .faculty-card .card-hd,.technical-card .card-hd{position:relative;z-index:2;flex-shrink:0}
@@ -801,20 +812,13 @@ function buildTrack(preservePosition=false){
   const savedScrollTop=preservePosition?wrap.scrollTop:0;
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
   track.innerHTML=FACULTY.map((f,i)=>{
-    const ini=getInitials(f.name), color=ACCENT_COLORS[i%ACCENT_COLORS.length];
-    const driveId=getDriveImageId(f.image);
-    const img=f.image?`<img src="${escHtml(normalizeImageUrl(f.image))}" data-drive-id="${escHtml(driveId)}" data-fallback-text="${escHtml(ini)}" alt="${escHtml(f.name)}" onerror="window.handleDashboardImageError(this)">`:escHtml(ini);
-    const domains=String(f.area||'').split(',').map(t=>t.trim()).filter(Boolean);
-    const domainHtml=domains.length?domains.map(t=>'<span class="faculty-domain-tag">'+escHtml(t)+'</span>').join(''):'';
-    return `<div class="faculty-row" data-idx="${i}">
-      <div class="faculty-row-avatar" style="background:${color};color:#fff">${img}</div>
-      <div class="faculty-row-details"><div class="faculty-row-name">${escHtml(f.name)}</div><div class="faculty-row-desig">${escHtml(f.desig)}</div><div class="faculty-row-area"><strong>Research / Domain</strong><div class="faculty-row-domain-tags">${domainHtml}</div></div></div>
-    </div>`;
+    return `<div class="faculty-row${i===facultyCurrentIndex?' active':''}" data-idx="${i}"><div class="faculty-row-name">${escHtml(f.name)}</div></div>`;
   }).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
   facultyScrollOffset=0;track.style.transform='none';
   facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
-  wrap.scrollTop=savedScrollTop;
+  wrap.scrollTop=0;
+  Array.from(track.children).forEach((row,i)=>row.classList.toggle('active',i===facultyCurrentIndex));
   updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
     const rows=track.children;
@@ -823,12 +827,8 @@ function buildTrack(preservePosition=false){
     if(facultyCurrentIndex>=rows.length){
       facultyCurrentIndex=0;
       markRefreshCycleReady('faculty');
-      wrap.scrollTo({top:0,behavior:'smooth'});
-    }else{
-      const row=rows[facultyCurrentIndex];
-      const maxOffset=Math.max(0,wrap.scrollHeight-wrap.clientHeight);
-      wrap.scrollTo({top:Math.min(row.offsetTop,maxOffset),behavior:'smooth'});
     }
+    Array.from(rows).forEach((row,i)=>row.classList.toggle('active',i===facultyCurrentIndex));
     updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   },5000);
 }
