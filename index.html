@@ -814,11 +814,11 @@ function buildTrack(preservePosition=false){
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
   // Categories are derived only from the existing Google Sheet Designation column.
   const facultyGroups=[
-    {label:'Professor',match:d=>/^professor\\b/.test(d)&&!/^professor\\s+of\\s+practice/.test(d)},
-    {label:'Associate Professor',match:d=>/^associate\\s+professor\\b/.test(d)},
-    {label:'Assistant Professor',match:d=>/^assistant\\s+professor\\b/.test(d)},
-    {label:'Adhoc Faculty',match:d=>/^(?:ad\\s*[- ]?hoc|adhoc)\\b/.test(d)||/\\badhoc\\b/.test(d)},
-    {label:'Adjunct Faculty of Practice',match:d=>/^adjunct\\s+faculty\\s+of\\s+practice\\b/.test(d)||/^adjunct\\b/.test(d)}
+    {label:'Professor',match:d=>/^professor\b/.test(d)&&!/^professor\s+of\s+practice/.test(d)},
+    {label:'Associate Professor',match:d=>/^associate\s+professor\b/.test(d)},
+    {label:'Assistant Professor',match:d=>/^assistant\s+professor\b/.test(d)},
+    {label:'Adhoc Faculty',match:d=>/\badhoc\b/.test(d)||/\bad[\s-]*hoc\b/.test(d)},
+    {label:'Adjunct Faculty of Practice',match:d=>/^adjunct\b/.test(d)}
   ];
   const groupedFaculty=facultyGroups.map(g=>({...g,members:[]}));
   const otherFaculty=[];
