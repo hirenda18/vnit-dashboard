@@ -284,6 +284,7 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-card .faculty-row{display:flex;align-items:center;min-width:0;min-height:25px;padding:4px 7px;gap:0;border:1px solid var(--border2);border-radius:4px;background:var(--surface);cursor:default}
 .faculty-card .faculty-row.active{background:rgba(26,86,219,.12);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);padding-left:7px}
 .faculty-card .faculty-row-name{font-size:clamp(11px,.72vw,14px);font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.faculty-card .faculty-group-heading{grid-column:1/-1;padding:5px 8px 3px;margin-top:3px;font-size:clamp(10px,.68vw,13px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;color:#315da8;border-bottom:1px solid #cbd8ef;line-height:1.2}
 .faculty-scroll-wrap::-webkit-scrollbar{display:none}
 .faculty-scroll-track{transition:transform .7s ease!important}
 .faculty-card .card-hd,.technical-card .card-hd{position:relative;z-index:2;flex-shrink:0}
@@ -811,9 +812,27 @@ function buildTrack(preservePosition=false){
   const savedIndex=preservePosition?facultyCurrentIndex:0;
   const savedScrollTop=preservePosition?wrap.scrollTop:0;
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
-  track.innerHTML=FACULTY.map((f,i)=>{
-    return `<div class="faculty-row${i===facultyCurrentIndex?' active':''}" data-idx="${i}"><div class="faculty-row-name">${escHtml(f.name)}</div></div>`;
-  }).join('');
+  const facultyGroups=[
+    {label:'Professor',match:d=>/\\bprofessor\\b/.test(d)&&!/associate|assistant|adjunct|adhoc/.test(d)},
+    {label:'Associate Professor',match:d=>/associate\\s+professor/.test(d)},
+    {label:'Assistant Professor',match:d=>/assistant\\s+professor/.test(d)},
+    {label:'Adhoc Faculty',match:d=>/adhoc|ad\\s*[- ]?hoc/.test(d)},
+    {label:'Adjunct Faculty of Practice',match:d=>/adjunct/.test(d)}
+  ];
+  const groupedFaculty=facultyGroups.map(g=>({...g,members:[]})); 
+  const otherFaculty=[];
+  FACULTY.forEach((profile,index)=>{
+    const designation=String(profile.desig||'').toLowerCase();
+    const group=groupedFaculty.find(g=>g.match(designation));
+    if(group)group.members.push({profile,index});else otherFaculty.push({profile,index});
+  });
+  if(otherFaculty.length)groupedFaculty.push({label:'Other Faculty',members:otherFaculty});
+  track.innerHTML=groupedFaculty.filter(g=>g.members.length).map(g=>
+    `<div class="faculty-group-heading">${escHtml(g.label)}</div>`+
+    g.members.map(({profile,index})=>
+      `<div class="faculty-row${index===facultyCurrentIndex?' active':''}" data-idx="${index}"><div class="faculty-row-name">${escHtml(profile.name)}</div></div>`
+    ).join('')
+  ).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
   facultyScrollOffset=0;track.style.transform='none';
   facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
