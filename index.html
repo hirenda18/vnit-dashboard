@@ -812,17 +812,18 @@ function buildTrack(preservePosition=false){
   const savedIndex=preservePosition?facultyCurrentIndex:0;
   const savedScrollTop=preservePosition?wrap.scrollTop:0;
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
+  // Categories are derived only from the existing Google Sheet Designation column.
   const facultyGroups=[
-    {label:'Professor',match:d=>/\\bprofessor\\b/.test(d)&&!/associate|assistant|adjunct|adhoc/.test(d)},
-    {label:'Associate Professor',match:d=>/associate\\s+professor/.test(d)},
-    {label:'Assistant Professor',match:d=>/assistant\\s+professor/.test(d)},
-    {label:'Adhoc Faculty',match:d=>/adhoc|ad\\s*[- ]?hoc/.test(d)},
-    {label:'Adjunct Faculty of Practice',match:d=>/adjunct/.test(d)}
+    {label:'Professor',match:d=>/^professor(?:\\b|\\s*&)/.test(d)&&!/^professor of practice/.test(d)},
+    {label:'Associate Professor',match:d=>/^associate\\s+professor/.test(d)},
+    {label:'Assistant Professor',match:d=>/^assistant\\s+professor/.test(d)},
+    {label:'Adhoc Faculty',match:d=>/^(?:ad\\s*[- ]?hoc|adhoc)\\b/.test(d)},
+    {label:'Adjunct Faculty of Practice',match:d=>/^adjunct\\s+faculty\\s+of\\s+practice/.test(d)}
   ];
-  const groupedFaculty=facultyGroups.map(g=>({...g,members:[]})); 
+  const groupedFaculty=facultyGroups.map(g=>({...g,members:[]}));
   const otherFaculty=[];
   FACULTY.forEach((profile,index)=>{
-    const designation=String(profile.desig||'').toLowerCase();
+    const designation=String(profile.desig||'').trim().toLowerCase().replace(/\\s+/g,' ');
     const group=groupedFaculty.find(g=>g.match(designation));
     if(group)group.members.push({profile,index});else otherFaculty.push({profile,index});
   });
@@ -837,17 +838,15 @@ function buildTrack(preservePosition=false){
   facultyScrollOffset=0;track.style.transform='none';
   facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
   wrap.scrollTop=0;
-  Array.from(track.children).forEach((row,i)=>row.classList.toggle('active',i===facultyCurrentIndex));
+  const rows=Array.from(track.querySelectorAll('.faculty-row'));
+  rows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
   updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
-    const rows=track.children;
-    if(!rows.length)return;
-    facultyCurrentIndex++;
-    if(facultyCurrentIndex>=rows.length){
-      facultyCurrentIndex=0;
-      markRefreshCycleReady('faculty');
-    }
-    Array.from(rows).forEach((row,i)=>row.classList.toggle('active',i===facultyCurrentIndex));
+    const currentRows=Array.from(track.querySelectorAll('.faculty-row'));
+    if(!currentRows.length)return;
+    facultyCurrentIndex=(facultyCurrentIndex+1)%FACULTY.length;
+    if(facultyCurrentIndex===0)markRefreshCycleReady('faculty');
+    currentRows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
     updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
   },5000);
 }
