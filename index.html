@@ -1029,15 +1029,20 @@ function renderProjects(rows){
  track.style.transform='translateY(0)';if(entries.length>visible)projectScrollTimer=setInterval(step,5000);
 }
 function renderHeadOfDepartment(){
- const hod=FACULTY.find(f=>/\\bhead\\s+of\\s+the\\s+department\\b|\\bhead\\s+of\\s+department\\b|\\bHOD\\b/i.test(String(f.desig||'')));
+ const candidates=FACULTY.filter(f=>{
+  const d=String(f.desig||'').toLowerCase();
+  return d.includes('head of the department')||d.includes('head of department')||d.trim()==='hod';
+ });
+ const hod=candidates.sort((a,b)=>Number(!!b.image)-Number(!!a.image)||String(b.desig||'').length-String(a.desig||'').length)[0];
  const existing=document.getElementById('headerHod');
  if(existing)existing.remove();
  if(!hod)return;
  const item=document.createElement('div');
  item.className='header-hod';item.id='headerHod';
  const photo=document.createElement('img');photo.className='header-hod-photo';photo.alt=hod.name||'Head of Department';
- photo.src=normalizeImageUrl(hod.image||'');
- photo.onerror=function(){this.style.display='none';};
+ const imageUrl=normalizeImageUrl(hod.image||'');
+ if(imageUrl){photo.src=imageUrl;photo.onerror=function(){this.style.display='none';};}
+ else photo.style.display='none';
  const info=document.createElement('div');info.className='header-hod-info';
  const label=document.createElement('span');label.className='header-hod-label';label.textContent='HEAD OF DEPARTMENT';
  const name=document.createElement('span');name.className='header-hod-name';name.textContent=hod.name||'';
@@ -1092,6 +1097,8 @@ async function refreshDashboardContent(){
   }
   if(Object.prototype.hasOwnProperty.call(sheets,'projects'))renderProjects(realRows(sheets.projects,[]));
   if(Object.prototype.hasOwnProperty.call(sheets,'statistics'))renderStatistics(sheets.statistics);
+  // Statistics redraw the header container, so add the HOD profile after that redraw.
+  if(Object.prototype.hasOwnProperty.call(sheets,'faculty'))renderHeadOfDepartment();
   if(Object.prototype.hasOwnProperty.call(sheets,'technicalStaff')){
     const staffRows=realRows(sheets.technicalStaff,[]);
     TECHNICAL_STAFF.splice(0,TECHNICAL_STAFF.length,...staffRows.map(r=>({
