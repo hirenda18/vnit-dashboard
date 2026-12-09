@@ -284,6 +284,7 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-card .faculty-row{display:flex;align-items:center;min-width:0;min-height:25px;padding:4px 7px;gap:0;border:1px solid var(--border2);border-radius:4px;background:var(--surface);cursor:default}
 .faculty-card .faculty-row.active{background:rgba(26,86,219,.12);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);padding-left:7px}
 .faculty-card .faculty-row-name{font-size:clamp(11px,.72vw,14px);font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.faculty-card .faculty-row-designation{display:block;font-size:10px;font-weight:400;line-height:1.15;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .faculty-card .faculty-group-heading{grid-column:1/-1;padding:5px 8px 3px;margin-top:3px;font-size:clamp(10px,.68vw,13px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;color:#315da8;border-bottom:1px solid #cbd8ef;line-height:1.2}
 .faculty-scroll-wrap::-webkit-scrollbar{display:none}
 .faculty-scroll-track{transition:transform .7s ease!important}
@@ -818,26 +819,40 @@ function buildTrack(preservePosition=false){
   const savedIndex=preservePosition?facultyCurrentIndex:0;
   const savedScrollTop=preservePosition?wrap.scrollTop:0;
   document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
-  // Categories are derived only from the existing Google Sheet Designation column.
+  // Group using the live Google Sheet Designation field.
   const facultyGroups=[
-    {label:'Professor',match:d=>/^professor\b/.test(d)&&!/^professor\s+of\s+practice/.test(d)},
-    {label:'Associate Professor',match:d=>/^associate\s+professor\b/.test(d)},
-    {label:'Assistant Professor',match:d=>/^assistant\s+professor\b/.test(d)},
-    {label:'Adhoc Faculty',match:d=>/\badhoc\b/.test(d)||/\bad[\s-]*hoc\b/.test(d)},
-    {label:'Adjunct Faculty of Practice',match:d=>/^adjunct\b/.test(d)}
+    {label:'Professor',members:[]},
+    {label:'Associate Professor',members:[]},
+    {label:'Assistant Professor',members:[]},
+    {label:'Adhoc Faculty',members:[]},
+    {label:'Adjunct Faculty of Practice',members:[]}
   ];
-  const groupedFaculty=facultyGroups.map(g=>({...g,members:[]}));
-  const otherFaculty=[];
+  const extraGroups=[];
+  const displayFaculty=[];
   FACULTY.forEach((profile,index)=>{
-    const designation=String(profile.desig||'').trim().toLowerCase().replace(/\\s+/g,' ');
-    const group=groupedFaculty.find(g=>g.match(designation));
-    if(group)group.members.push({profile,index});else otherFaculty.push({profile,index});
+    const raw=String(profile.desig||'').trim();
+    const d=raw.toLowerCase().replace(/\\s+/g,' ').trim();
+    // A standalone HOD row is used for the top-bar profile, not repeated in the faculty directory.
+    if(d==='head of department'||d==='head of the department'||d==='hod')return;
+    displayFaculty.push({profile,index});
+    let group=null;
+    if(d.startsWith('associate professor'))group=facultyGroups[1];
+    else if(d.startsWith('assistant professor'))group=facultyGroups[2];
+    else if(d.startsWith('adjunct'))group=facultyGroups[4];
+    else if(d.includes('adhoc')||d.includes('ad-hoc')||d.includes('ad hoc'))group=facultyGroups[3];
+    else if(d.startsWith('professor'))group=facultyGroups[0];
+    if(group)group.members.push({profile,index});
+    else{
+      let extra=extraGroups.find(g=>g.label.toLowerCase()===raw.toLowerCase());
+      if(!extra){extra={label:raw||'Designation not specified',members:[]};extraGroups.push(extra);}
+      extra.members.push({profile,index});
+    }
   });
-  if(otherFaculty.length)groupedFaculty.push({label:'Other Faculty',members:otherFaculty});
-  track.innerHTML=groupedFaculty.filter(g=>g.members.length).map(g=>
+  const visibleGroups=[...facultyGroups,...extraGroups].filter(g=>g.members.length);
+  track.innerHTML=visibleGroups.map(g=>
     `<div class="faculty-group-heading">${escHtml(g.label)}</div>`+
     g.members.map(({profile,index})=>
-      `<div class="faculty-row${index===facultyCurrentIndex?' active':''}" data-idx="${index}"><div class="faculty-row-name">${escHtml(profile.name)}</div></div>`
+      `<div class="faculty-row${index===facultyCurrentIndex?' active':''}" data-idx="${index}"><div class="faculty-row-name">${escHtml(profile.name)}<span class="faculty-row-designation">${escHtml(profile.desig||'')}</span></div></div>`
     ).join('')
   ).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
