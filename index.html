@@ -286,7 +286,10 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-card .faculty-row-name{font-size:clamp(11px,.72vw,14px);font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .faculty-card .faculty-group-heading{grid-column:1/-1;padding:5px 8px 3px;margin-top:3px;font-size:clamp(10px,.68vw,13px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;color:#315da8;border-bottom:1px solid #cbd8ef;line-height:1.2}
 .faculty-scroll-wrap::-webkit-scrollbar{display:none}
-.faculty-scroll-track{transition:transform .7s ease!important}
+.faculty-scroll-track{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:3px 6px;transition:none!important;transform:none!important}
+.faculty-card .faculty-group-heading{grid-column:1/-1}
+.faculty-card .faculty-row{min-width:0;min-height:30px;padding:5px 7px}
+.faculty-card .faculty-row-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .faculty-card .card-hd,.technical-card .card-hd{position:relative;z-index:2;flex-shrink:0}
 .technical-scroll-wrap{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 .technical-scroll-wrap::-webkit-scrollbar{display:none}
