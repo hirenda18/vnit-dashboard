@@ -290,6 +290,11 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .faculty-card .faculty-group-heading{grid-column:1/-1}
 .faculty-card .faculty-row{min-width:0;min-height:30px;padding:5px 7px}
 .faculty-card .faculty-row-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faculty-card .faculty-group-heading.faculty-single-heading{grid-column:auto;align-self:end;padding:3px 5px 2px;margin-top:1px;font-size:clamp(9px,.58vw,11px)}
+.faculty-card .faculty-row.faculty-single-row{min-height:23px;padding:3px 5px}
+.faculty-card .faculty-row-name{font-size:clamp(10px,.62vw,12px);line-height:1.1}
+.faculty-card .faculty-group-heading{padding:3px 6px 2px;margin-top:1px;font-size:clamp(9px,.58vw,11px)}
+.faculty-card .faculty-scroll-track{gap:2px 5px}
 .faculty-card .card-hd,.technical-card .card-hd{position:relative;z-index:2;flex-shrink:0}
 .technical-scroll-wrap{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 .technical-scroll-wrap::-webkit-scrollbar{display:none}
@@ -838,12 +843,13 @@ function buildTrack(preservePosition=false){
     if(group)group.members.push({profile,index});else otherFaculty.push({profile,index});
   });
   if(otherFaculty.length)groupedFaculty.push({label:'Other Faculty',members:otherFaculty});
-  track.innerHTML=groupedFaculty.filter(g=>g.members.length).map(g=>
-    `<div class="faculty-group-heading">${escHtml(g.label)}</div>`+
-    g.members.map(({profile,index})=>
-      `<div class="faculty-row${index===facultyCurrentIndex?' active':''}" data-idx="${index}"><div class="faculty-row-name">${escHtml(profile.name)}</div></div>`
-    ).join('')
-  ).join('');
+  track.innerHTML=groupedFaculty.filter(g=>g.members.length).map(g=>{
+    const sideBySide=['Adhoc Faculty','Adjunct Faculty of Practice'].includes(g.label)&&g.members.length===1;
+    return `<div class="faculty-group-heading${sideBySide?' faculty-single-heading':''}">${escHtml(g.label)}</div>`+
+      g.members.map(({profile,index})=>
+        `<div class="faculty-row${sideBySide?' faculty-single-row':''}${index===facultyCurrentIndex?' active':''}" data-idx="${index}"><div class="faculty-row-name">${escHtml(profile.name)}</div></div>`
+      ).join('');
+  }).join('');
   if(facultyScrollTimer)clearInterval(facultyScrollTimer);
   facultyScrollOffset=0;track.style.transform='none';
   facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
