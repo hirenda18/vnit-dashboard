@@ -503,6 +503,12 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .header-stat-value{font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:clamp(25px,1.55vw,36px);line-height:1.05;color:#4d8a24}
 .header-stat.research .header-stat-value{color:#a66a08}
 .header-stat-label{font-size:clamp(11px,.62vw,15px);font-weight:700;color:var(--fg2);letter-spacing:0}
+.header-hod{display:flex;flex-direction:row;align-items:center;gap:8px;padding:2px 12px 2px 14px;margin-left:4px;border-left:1px solid var(--border);min-width:0;max-width:190px}
+.header-hod-photo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:0 0 48px;border:2px solid #d6b66b;background:#f1f5f9}
+.header-hod-info{display:flex;flex-direction:column;min-width:0;gap:3px}
+.header-hod-label{font-size:clamp(9px,.55vw,12px);font-weight:800;letter-spacing:.04em;color:#8a6417;line-height:1.1}
+.header-hod-name{font-size:clamp(11px,.72vw,15px);font-weight:800;color:var(--fg);line-height:1.15;white-space:normal;max-width:120px}
+@media(max-width:1100px){.header-hod{gap:5px;padding:2px 5px;margin-left:2px}.header-hod-photo{width:36px;height:36px;flex-basis:36px}.header-hod-name{font-size:11px;max-width:78px}.header-hod-label{font-size:8px}}
 .header-brand{min-width:0;gap:clamp(7px,.6vw,12px)}
 .brand-name{font-size:clamp(17px,1.15vw,23px)}
 .brand-sub{font-size:clamp(10px,.72vw,16px)}
@@ -851,6 +857,7 @@ function buildTrack(preservePosition=false){
   },5000);
 }
 buildTrack();
+renderHeadOfDepartment();
 
 /* ══ TECHNICAL STAFF DIRECTORY ══ */
 let technicalStaffTimer=null, technicalStaffScrollOffset=0;
@@ -1021,6 +1028,22 @@ function renderProjects(rows){
  function step(){const max=Math.max(0,entries.length-visible);projectOffset=projectOffset>=max?0:Math.min(max,projectOffset+1);const y=entries.slice(0,projectOffset).reduce((sum,e)=>sum+e.offsetHeight+10,0);track.style.transform=`translateY(-${y}px)`;}
  track.style.transform='translateY(0)';if(entries.length>visible)projectScrollTimer=setInterval(step,5000);
 }
+function renderHeadOfDepartment(){
+ const hod=FACULTY.find(f=>/\\bhead\\s+of\\s+the\\s+department\\b|\\bhead\\s+of\\s+department\\b|\\bHOD\\b/i.test(String(f.desig||'')));
+ const existing=document.getElementById('headerHod');
+ if(existing)existing.remove();
+ if(!hod)return;
+ const item=document.createElement('div');
+ item.className='header-hod';item.id='headerHod';
+ const photo=document.createElement('img');photo.className='header-hod-photo';photo.alt=hod.name||'Head of Department';
+ photo.src=normalizeImageUrl(hod.image||'');
+ photo.onerror=function(){this.style.display='none';};
+ const info=document.createElement('div');info.className='header-hod-info';
+ const label=document.createElement('span');label.className='header-hod-label';label.textContent='HEAD OF DEPARTMENT';
+ const name=document.createElement('span');name.className='header-hod-name';name.textContent=hod.name||'';
+ info.append(label,name);item.append(photo,info);
+ document.getElementById('statsGrid').appendChild(item);
+}
 function renderStatistics(rows){
  const values={};rows.forEach(r=>{const k=String(r.Parameter||r.Metric||'').trim().toLowerCase();if(k)values[k]=r.Value??r.Count??'—';});
  const specs=[
@@ -1044,6 +1067,7 @@ async function refreshDashboardContent(){
     const facultyRows=realRows(sheets.faculty,['Dr. Example Faculty']);
     FACULTY.splice(0,FACULTY.length,...facultyRows.map(r=>({name:r.Name||'',desig:r.Designation||'',area:r.Area||'',image:r.ImageURL||''})));
     buildTrack(true);
+    renderHeadOfDepartment();
   }
   const meetingRows=realRows(sheets.meetings||[],['Department Meeting']);
   if(meetingRows.length){
