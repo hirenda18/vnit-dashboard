@@ -503,6 +503,12 @@ html,body{height:100%;width:100%;background:var(--bg);color:var(--fg);font-famil
 .header-stat-value{font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:clamp(25px,1.55vw,36px);line-height:1.05;color:#4d8a24}
 .header-stat.research .header-stat-value{color:#a66a08}
 .header-stat-label{font-size:clamp(11px,.62vw,15px);font-weight:700;color:var(--fg2);letter-spacing:0}
+.header-hod{display:flex;flex-direction:row;align-items:center;gap:11px;padding:2px 16px 2px 4px;margin-right:8px;border-right:1px solid var(--border);min-width:0;max-width:260px;flex:0 0 auto}
+.header-hod-photo{width:68px;height:68px;border-radius:50%;object-fit:cover;flex:0 0 68px;border:2px solid #d6b66b;background:#f1f5f9}
+.header-hod-info{display:flex;flex-direction:column;min-width:0;gap:3px}
+.header-hod-label{font-size:clamp(10px,.62vw,13px);font-weight:800;letter-spacing:.04em;color:#8a6417;line-height:1.1}
+.header-hod-name{font-size:clamp(14px,.9vw,18px);font-weight:800;color:var(--fg);line-height:1.2;white-space:normal;max-width:165px}
+@media(max-width:1100px){.header-hod{gap:7px;padding:2px 8px 2px 2px;margin-right:4px;max-width:190px}.header-hod-photo{width:48px;height:48px;flex-basis:48px}.header-hod-name{font-size:13px;max-width:125px}.header-hod-label{font-size:9px}}
 .header-brand{min-width:0;gap:clamp(7px,.6vw,12px)}
 .brand-name{font-size:clamp(17px,1.15vw,23px)}
 .brand-sub{font-size:clamp(10px,.72vw,16px)}
@@ -811,7 +817,8 @@ function buildTrack(preservePosition=false){
   const track=document.getElementById('facultyTrack');
   const savedIndex=preservePosition?facultyCurrentIndex:0;
   const savedScrollTop=preservePosition?wrap.scrollTop:0;
-  document.getElementById('facultyCount').textContent=`${FACULTY.length} Faculty`;
+  const directoryFaculty=FACULTY.map((profile,index)=>({profile,index})).filter(x=>!isHeadOfDepartment(x.profile));
+  document.getElementById('facultyCount').textContent=`${directoryFaculty.length} Faculty`;
   // Categories are derived only from the existing Google Sheet Designation column.
   const facultyGroups=[
     {label:'Professor',match:d=>/^professor\b/.test(d)&&!/^professor\s+of\s+practice/.test(d)},
@@ -822,7 +829,7 @@ function buildTrack(preservePosition=false){
   ];
   const groupedFaculty=facultyGroups.map(g=>({...g,members:[]}));
   const otherFaculty=[];
-  FACULTY.forEach((profile,index)=>{
+  directoryFaculty.forEach(({profile,index})=>{
     const designation=String(profile.desig||'').trim().toLowerCase().replace(/\\s+/g,' ');
     const group=groupedFaculty.find(g=>g.match(designation));
     if(group)group.members.push({profile,index});else otherFaculty.push({profile,index});
@@ -840,17 +847,20 @@ function buildTrack(preservePosition=false){
   wrap.scrollTop=0;
   const rows=Array.from(track.querySelectorAll('.faculty-row'));
   rows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
-  updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
-  if(FACULTY.length>1)facultyScrollTimer=setInterval(()=>{
+  const rotationFaculty=directoryFaculty.map(x=>x.profile);
+  facultyCurrentIndex=Math.min(facultyCurrentIndex,Math.max(0,rotationFaculty.length-1));
+  updateFacultyProfileHeader(rotationFaculty[facultyCurrentIndex]||rotationFaculty[0]);
+  if(rotationFaculty.length>1)facultyScrollTimer=setInterval(()=>{
     const currentRows=Array.from(track.querySelectorAll('.faculty-row'));
     if(!currentRows.length)return;
-    facultyCurrentIndex=(facultyCurrentIndex+1)%FACULTY.length;
+    facultyCurrentIndex=(facultyCurrentIndex+1)%rotationFaculty.length;
     if(facultyCurrentIndex===0)markRefreshCycleReady('faculty');
     currentRows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
-    updateFacultyProfileHeader(FACULTY[facultyCurrentIndex]||FACULTY[0]);
+    updateFacultyProfileHeader(rotationFaculty[facultyCurrentIndex]||rotationFaculty[0]);
   },5000);
 }
 buildTrack();
+renderHeadOfDepartment();
 
 /* ══ TECHNICAL STAFF DIRECTORY ══ */
 let technicalStaffTimer=null, technicalStaffScrollOffset=0;
@@ -1021,6 +1031,26 @@ function renderProjects(rows){
  function step(){const max=Math.max(0,entries.length-visible);projectOffset=projectOffset>=max?0:Math.min(max,projectOffset+1);const y=entries.slice(0,projectOffset).reduce((sum,e)=>sum+e.offsetHeight+10,0);track.style.transform=`translateY(-${y}px)`;}
  track.style.transform='translateY(0)';if(entries.length>visible)projectScrollTimer=setInterval(step,5000);
 }
+function isHeadOfDepartment(profile){
+ const d=String(profile?.desig||'').toLowerCase().replace(/\\s+/g,' ').trim();
+ return /\\bhead\\s+of\\s+(?:the\\s+)?department\\b/.test(d)||d==='hod';
+}
+function renderHeadOfDepartment(){
+ const hod=FACULTY.find(isHeadOfDepartment);
+ const grid=document.getElementById('statsGrid');
+ if(!grid)return;
+ const old=document.getElementById('headerHod');if(old)old.remove();
+ if(!hod)return;
+ const item=document.createElement('div');item.className='header-hod';item.id='headerHod';
+ const photo=document.createElement('img');photo.className='header-hod-photo';photo.alt=hod.name||'Head of Department';
+ const driveId=getDriveImageId(hod.image||'');
+ photo.dataset.driveId=driveId;photo.dataset.fallbackText=hod.name||'';
+ photo.src=normalizeImageUrl(hod.image||'');photo.onerror=function(){window.handleDashboardImageError(this);};
+ const info=document.createElement('div');info.className='header-hod-info';
+ const label=document.createElement('span');label.className='header-hod-label';label.textContent='HEAD OF DEPARTMENT';
+ const name=document.createElement('span');name.className='header-hod-name';name.textContent=hod.name||'';
+ info.append(label,name);item.append(photo,info);grid.prepend(item);
+}
 function renderStatistics(rows){
  const values={};rows.forEach(r=>{const k=String(r.Parameter||r.Metric||'').trim().toLowerCase();if(k)values[k]=r.Value??r.Count??'—';});
  const specs=[
@@ -1043,6 +1073,7 @@ async function refreshDashboardContent(){
   if(Object.prototype.hasOwnProperty.call(sheets,'faculty')){
     const facultyRows=realRows(sheets.faculty,['Dr. Example Faculty']);
     FACULTY.splice(0,FACULTY.length,...facultyRows.map(r=>({name:r.Name||'',desig:r.Designation||'',area:r.Area||'',image:r.ImageURL||''})));
+    renderHeadOfDepartment();
     buildTrack(true);
   }
   const meetingRows=realRows(sheets.meetings||[],['Department Meeting']);
@@ -1068,6 +1099,7 @@ async function refreshDashboardContent(){
   }
   if(Object.prototype.hasOwnProperty.call(sheets,'projects'))renderProjects(realRows(sheets.projects,[]));
   if(Object.prototype.hasOwnProperty.call(sheets,'statistics'))renderStatistics(sheets.statistics);
+  renderHeadOfDepartment();
   if(Object.prototype.hasOwnProperty.call(sheets,'technicalStaff')){
     const staffRows=realRows(sheets.technicalStaff,[]);
     TECHNICAL_STAFF.splice(0,TECHNICAL_STAFF.length,...staffRows.map(r=>({
