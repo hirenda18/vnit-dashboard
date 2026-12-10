@@ -854,19 +854,33 @@ function buildTrack(preservePosition=false){
   facultyScrollOffset=0;track.style.transform='none';
   facultyCurrentIndex=Math.min(savedIndex,Math.max(0,FACULTY.length-1));
   wrap.scrollTop=0;
-  const rows=Array.from(track.querySelectorAll('.faculty-row'));
-  rows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
   const rotationFaculty=directoryFaculty.map(x=>x.profile);
   facultyCurrentIndex=Math.min(facultyCurrentIndex,Math.max(0,rotationFaculty.length-1));
-  updateFacultyProfileHeader(rotationFaculty[facultyCurrentIndex]||rotationFaculty[0]);
-  if(rotationFaculty.length>1)facultyScrollTimer=setInterval(()=>{
-    const currentRows=Array.from(track.querySelectorAll('.faculty-row'));
-    if(!currentRows.length)return;
-    facultyCurrentIndex=(facultyCurrentIndex+1)%rotationFaculty.length;
-    if(facultyCurrentIndex===0)markRefreshCycleReady('faculty');
-    currentRows.forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===facultyCurrentIndex));
-    updateFacultyProfileHeader(rotationFaculty[facultyCurrentIndex]||rotationFaculty[0]);
-  },5000);
+  function displayFaculty(index){
+    if(!rotationFaculty.length)return;
+    facultyCurrentIndex=(index+rotationFaculty.length)%rotationFaculty.length;
+    const selected=directoryFaculty[facultyCurrentIndex];
+    track.querySelectorAll('.faculty-row').forEach(row=>row.classList.toggle('active',Number(row.dataset.idx)===selected.index));
+    updateFacultyProfileHeader(selected.profile);
+  }
+  function startFacultyRotation(){
+    if(facultyScrollTimer)clearInterval(facultyScrollTimer);
+    if(rotationFaculty.length>1)facultyScrollTimer=setInterval(()=>{
+      displayFaculty(facultyCurrentIndex+1);
+      if(facultyCurrentIndex===0)markRefreshCycleReady('faculty');
+    },5000);
+  }
+  // Select a faculty member immediately when their list row is clicked.
+  track.onclick=function(event){
+    const row=event.target.closest('.faculty-row');
+    if(!row||!track.contains(row))return;
+    const selectedIndex=directoryFaculty.findIndex(x=>x.index===Number(row.dataset.idx));
+    if(selectedIndex<0)return;
+    displayFaculty(selectedIndex);
+    startFacultyRotation();
+  };
+  displayFaculty(facultyCurrentIndex);
+  startFacultyRotation();
 }
 buildTrack();
 renderHeadOfDepartment();
